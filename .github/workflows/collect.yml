@@ -1,0 +1,33 @@
+name: Collect TSM prices for GoldPulse
+
+on:
+  schedule:
+    - cron: "23 * * * *"     # every hour at :23 (GitHub may start it a few minutes late)
+  workflow_dispatch:          # "Run workflow" button for a manual run
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download TSM public data
+        env:
+          TSM_GAME: forever
+          TSM_REGION: eu
+          TSM_REALM: pvp-horde
+          KEEP_DAYS: "30"
+        run: python3 collect.py
+      - name: Save new snapshot
+        run: |
+          git config user.name "goldpulse-bot"
+          git config user.email "goldpulse-bot@users.noreply.github.com"
+          git add -A data
+          if git diff --cached --quiet; then
+            echo "nothing new"
+          else
+            git commit -m "TSM snapshot"
+            git push
+          fi
